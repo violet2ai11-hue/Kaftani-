@@ -1,0 +1,150 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kaftani</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="k-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kaftani"><meta name="theme-color" content="#1e1a38">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1e1a38;--card:#2a2550;--ink:#f1eefc;--mut:#b4aed6;--main:#575391;--on:#fff;--gold:#e5b567;--line:#8a84c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);color-scheme:dark}
+*{box-sizing:border-box;font-family:Tajawal,sans-serif}body{margin:0;background:var(--bg);color:var(--ink)}
+main{max-width:560px;margin:auto;padding:0 14px 130px;min-height:100vh}
+h1,h3,.big{font-family:Amiri,serif}h1{position:relative;margin:14px 0 16px;font-size:28px;color:#fff;background:#6866a8;border-radius:8px}h1 img{display:block;width:100%}h1 span{position:absolute;inset:0;display:grid;place-items:center}
+label.field{display:block}
+.bar{height:14px;border-radius:8px;margin:2px 0 8px;min-width:2px}
+button,input,select,textarea{font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+input{width:100%;margin:4px 0 10px}button.go,.on{background:var(--main);color:var(--on)}.wide{width:100%;margin:4px 0 10px;text-align:start}
+.seg{display:flex;gap:8px;margin-bottom:10px}.seg button{flex:1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ph{display:block;position:relative;width:100%;aspect-ratio:1;background:var(--bg);border-radius:10px;overflow:hidden}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.row{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}.mut{color:var(--mut);font-size:14px}.big{display:block;font-size:24px;color:var(--gold)}
+.st{display:inline-block;border-radius:20px;padding:2px 12px;color:#fff;font-size:13px}.g{background:#1f7a4d}.o{background:#b96a0c}.r{background:#a62632}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0))}nav button{flex:1;border:0;font-size:12px;padding:8px 1px}
+#add{position:fixed;left:16px;bottom:calc(80px + env(safe-area-inset-bottom,0));width:56px;height:56px;border-radius:50%;font-size:28px}
+dialog{width:min(94vw,520px);max-height:90vh;border:1px solid var(--gold);border-radius:18px;background:var(--bg);color:var(--ink);padding:0}dialog>div{padding:16px}dialog::backdrop{background:#050a18b0}
+.strip{display:flex;gap:8px;overflow-x:auto}.strip>*{flex:0 0 90px;padding:4px;font-size:12px}.sel{outline:3px solid var(--gold)}
+.note{border:1px solid var(--gold);border-radius:14px;background:var(--card);padding:8px;margin-bottom:10px}.note textarea{width:100%;min-height:110px;border:0}.note img{width:80px;height:80px;object-fit:contain}
+.plus{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--gold);border-radius:50%;font-size:24px}
+.trash{position:absolute;top:8px;right:8px;padding:6px;line-height:0}
+#c{background:#000;color:#fff}#c button{background:none;border:0;color:#fff;padding:12px 0}.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal small{color:#aaa;font-size:11px}#c .cal .su{color:#f07067}#c .cal .sel{border:1px solid #888;outline:0}
+</style></head><body>
+<main id="v"></main><button id="add" class="go" aria-label="إضافة" hidden>+</button><nav id="nav"></nav>
+<dialog id="d"></dialog><dialog id="c"></dialog>
+<script>
+const $=s=>document.querySelector(s),today=new Date().toLocaleDateString('en-CA');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const M='يناير فبراير مارس أبريل ماي يونيو يوليوز غشت شتنبر أكتوبر نونبر دجنبر'.split(' ');
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const fmt=v=>{const[y,m,d]=v.split('-');return `${AR(+d)} ${M[m-1]} ${AR(y)}`};
+const iso=(y,m,d)=>new Date(y,m,d).toLocaleDateString('en-CA');
+let S={items:[],books:[],jobs:[],money:[],cfg:[]},col=null,assets=null,ready=false,locked=false,tab=0,sub={1:'qaftan',2:'acc'},q='',belt=0,shots=[],lid=0;
+const nid=()=>lid=Math.max(Date.now(),lid+1);
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('blf',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=no});
+const kv=async(k,v)=>{const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('s',v===undefined?'readonly':'readwrite'),q=v===undefined?t.objectStore('s').get(k):t.objectStore('s').put(v,k);t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=no})};
+const local=()=>kv('data',S).catch(()=>say('لم يُحفظ: ذاكرة الجهاز ممتلئة'));
+async function put(t,o){S[t]=S[t].filter(x=>x.id!=o.id).concat(o);if(!col)return local();try{await col.doc(String(o.id)).set({...o,t})}catch(e){say('لم يُحفظ. تأكدي من الإنترنت وأعيدي المحاولة.')}}
+async function rm(t,id){S[t]=S[t].filter(x=>x.id!=id);if(!col)return local();try{await col.doc(String(id)).delete()}catch(e){say('لم يُحذف، أعيدي المحاولة.')}}
+function open(h){const d=$('#d');d.innerHTML='<div>'+h+'<p id="msg" role="alert"></p></div>';if(!d.open)d.showModal()}
+function say(t){if($('#d').open&&$('#msg'))$('#msg').textContent=t;else open('')||($('#msg').textContent=t)}
+let yes;function ask(t,f){yes=f;open(`<h3>${t}</h3><button class="go" onclick="d.close();yes()">تأكيد</button> <button onclick="d.close()">تراجع</button>`)}
+$('#d').onclick=e=>{if(e.target.id=='d')e.target.close()};$('#c').onclick=e=>{if(e.target.id=='c')e.target.close()};
+const FRAME='<img src="frame.png" alt="">';
+const title=t=>`<h1>${FRAME}<span>${t}</span></h1>`;
+// التقويم
+let field,cm;
+const dp=(name,v)=>`<button type="button" class="wide" onclick="cal(this)">${fmt(v)}</button><input type="hidden" name="${name}" value="${v}">`;
+function cal(btn){field=btn;const[y,m]=btn.nextElementSibling.value.split('-');cm=new Date(y,m-1,1);drawCal();$('#c').showModal()}
+function drawCal(){const y=cm.getFullYear(),m=cm.getMonth(),off=(cm.getDay()+6)%7;let h='';
+ for(let i=0;i<42;i++){const x=new Date(y,m,1-off+i),v=iso(y,m,1-off+i);h+=`<button type="button" class="${i%7==6?'su':''} ${v==field.nextElementSibling.value?'sel':''}" style="opacity:${x.getMonth()==m?1:.3}" onclick="pick('${v}')">${AR(x.getDate())}</button>`}
+ $('#c').innerHTML=`<div><div style="display:flex;justify-content:space-between;align-items:center"><button onclick="step(-1)" aria-label="الشهر السابق">❮</button><h3>${M[m]} ${AR(y)}</h3><button onclick="step(1)" aria-label="الشهر التالي">❯</button></div><div class="cal">${'الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت الأحد'.split(' ').map((n,i)=>`<small class="${i==6?'su':''}">${n}</small>`).join('')}${h}</div></div>`}
+function step(n){cm.setMonth(cm.getMonth()+n);drawCal()}
+function pick(v){field.textContent=fmt(v);field.nextElementSibling.value=v;$('#c').close()}
+function parse(t){t=t.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+ const alt={'مايو':4,'يوليو':6,'أغسطس':7,'غشث':7,'سبتمبر':8,'نوفمبر':10,'ديسمبر':11};let d,m,y,r;
+ if(r=t.match(/^(\d{1,2})\s*[\/\-]\s*(\d{1,2})(?:\D+(\d{4}))?$/)){d=+r[1];m=r[2]-1;y=r[3]}
+ else if(r=t.match(/^(\d{1,2})\s+(\S+)(?:\s+(\d{4}))?$/)){d=+r[1];m=M.indexOf(r[2]);if(m<0)m=alt[r[2]]??-1;y=r[3]}
+ if(!r||m<0||m>11||d<1||d>31)return '';if(!y){y=+today.slice(0,4);if(iso(y,m,d)<today)y++}return iso(+y,m,d)}
+// القطع
+const find=id=>S.items.find(i=>i.id==id);
+const pic=i=>`<span class="ph">${i?.img?`<img src="${esc(i.img)}" alt="">`:''}</span>`;
+const active=id=>S.books.filter(b=>!b.back&&(b.item==id||b.belt==id));
+const st=(c,t)=>`<span class="st ${c}">${t}</span>`;
+const state=id=>{const a=active(id);return a.some(b=>b.out)?st('r','عند الزبونة'):a.length?st('o','محجوزة'):st('g','متوفرة')};
+function drawGrid(){const day=parse(q),cats=tab==1?['qaftan','libsa']:['acc','shoe','belt'];
+ const on=id=>S.books.find(b=>b.date==day&&(b.item==id||b.belt==id));
+ const l=S.items.filter(i=>day?cats.includes(i.cat)&&on(i.id):i.cat==sub[tab]);
+ $('#g').innerHTML=(q&&!day?'<p class="mut">اكتبي رقم اليوم ثم اسم الشهر</p>':day?`<p>المحجوز يوم ${fmt(day)}</p>`:'')+`<div class="grid">${l.map(i=>`<button class="row" onclick="show(${i.id})">${pic(i)}<b>${esc(i.name)}</b><br>${i.price} درهم<br>${day?st('o','محجوزة')+'<br>'+esc(on(i.id).who):state(i.id)}</button>`).join('')||'<p class="mut">لا توجد قطع هنا</p>'}</div>`}
+function bookRow(b){const i=find(b.item),bl=find(b.belt);
+ return `<div class="row"><span class="big">${fmt(b.date)}</span><b style="font-size:19px">${esc(b.who)}</b><br>${esc(i?.name||b.title)}${bl?'، مع '+esc(bl.name):''}<br><span class="mut">العربون ${b.dep}، الباقي ${b.total-b.dep}${b.guar?'، الضمانة '+b.guar+(b.gback?' (أُرجعت)':''):''}</span><br>
+ ${b.back?(b.guar&&!b.gback?`<button onclick="flag(${b.id},'gback')">أرجعتُ الضمانة</button>`:''):`<button onclick="flag(${b.id},'${b.out?'back':'out'}')">${b.out?'رجعت':'سلّمتها'}</button> ${b.out?'':`<button onclick="ask('إلغاء هذا الحجز؟',()=>rm('books',${b.id}).then(render))">إلغاء الحجز</button>`}`}</div>`}
+async function flag(id,k){const b=S.books.find(x=>x.id==id);await put('books',{...b,[k]:true,...(k=='out'?{outOn:today}:{})});$('#d').close();render()}
+function show(id){const i=find(id);open(`<h3>${esc(i.name)}</h3><div style="max-width:300px;margin:auto">${pic(i)}</div><p>${i.price} درهم ${state(id)}</p><button class="go" onclick="book(${id})">حجز</button> <button onclick="del(${id})">حذف (بِيعت)</button>${active(id).map(bookRow).join('')}`)}
+function del(id){if(active(id).length)return say('لها حجز قائم، ألغيه أو سجلي رجوعها أولاً');ask('هل أنت متأكدة من حذف هذه القطعة؟',()=>rm('items',id).then(render))}
+function book(id){belt=0;const i=find(id),dress=i.cat=='qaftan'||i.cat=='libsa';
+ open(`<h3>حجز: ${esc(i.name)}</h3><form id="f"><label>يوم الحجز</label>${dp('date',parse(q)||today)}<label>الزبونة (الاسم، ورقم الهاتف إن شئت)<input name="who" required></label><label>الثمن الكلي<input name="total" type="number" value="${i.price}" required></label><label>العربون<input name="dep" type="number" value="0" required></label><label>مبلغ الضمانة<input name="guar" type="number" value="0"></label>${dress?'<p>المضمة (اختيارية)</p><div class="strip" id="st"></div>':''}<button class="go">تأكيد الحجز</button></form>`);strip();
+ $('#f').onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));['total','dep','guar'].forEach(k=>b[k]=+b[k]);
+  const clash=x=>x&&active(x).some(o=>o.date==b.date);if(clash(id))return say('القطعة محجوزة في هذا اليوم');if(clash(belt))return say('المضمة محجوزة في هذا اليوم');
+  e.submitter.disabled=true;await put('books',{...b,made:today,id:nid(),item:id,title:i.name,belt});render();show(id)}}
+function strip(){const s=$('#st');if(s)s.innerHTML=S.items.filter(i=>i.cat=='belt').map(i=>`<button type="button" class="${belt==i.id?'sel':''}" onclick="belt=belt==${i.id}?0:${i.id};strip()">${pic(i)}${esc(i.name)}</button>`).join('')+'<label class="row">+ صورة<input type="file" accept="image/*" hidden onchange="addBelt(this.files[0])"></label>'}
+// الصور
+async function up(f){if(!f)return '';try{const m=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)});
+ const c=document.createElement('canvas'),k=Math.min(1,(assets?900:400)/Math.max(m.width,m.height));c.width=m.width*k;c.height=m.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);
+ if(!assets)return c.toDataURL('image/jpeg',.75);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return '/_blob/'+(await assets.upload(blob)).id}catch(e){say('تعذر رفع الصورة، أعيدي المحاولة');return ''}}
+async function addBelt(f){const img=await up(f);if(!img)return;belt=nid();await put('items',{id:belt,cat:'belt',name:'مضمة',price:0,img});strip()}
+// الخياطون
+const drawShots=()=>$('#ph').innerHTML=shots.map(u=>`<img src="${esc(u)}" alt="">`).join('');
+async function addShots(fs){for(const f of [...fs]){const u=await up(f);if(u)shots.push(u)}drawShots()}
+function job(id){const j=S.jobs.find(x=>x.id==id)||{tailor:'',work:'',date:today,cost:0,paid:0,note:''};shots=[...(j.imgs||[])];
+ const inp=(k,l,t)=>`<label>${l}<input name="${k}" type="${t}" value="${esc(j[k])}" required></label>`;
+ open(`<form id="f">${inp('tailor','اسم الخياط','text')}${inp('work','الطلب','text')}<label>موعد التسليم</label>${dp('date',j.date)}${inp('cost','الأجرة','number')}${inp('paid','المدفوع','number')}<label>ملاحظات</label><div class="note"><textarea name="note" aria-label="ملاحظات">${esc(j.note)}</textarea><div id="ph"></div><label class="plus">+<input type="file" accept="image/*" multiple hidden onchange="addShots(this.files)"></label></div><label><input type="checkbox" name="done" style="width:auto" ${j.done?'checked':''}> استلمتها</label><br><button class="go wide" style="text-align:center">حفظ</button></form>`);drawShots();
+ const jid=j.id||nid();$('#f').onsubmit=async e=>{e.preventDefault();const n=Object.fromEntries(new FormData(e.target));e.submitter.disabled=true;await put('jobs',{...n,id:jid,done:!!n.done,cost:+n.cost,paid:+n.paid,imgs:shots,pays:[...pays(j),...(+n.paid!=(+j.paid||0)?[{d:today,a:+n.paid-(+j.paid||0)}]:[])]});$('#d').close();render()}}
+const jobCard=j=>`<div class="row" style="padding-top:44px"><button class="trash" aria-label="حذف" onclick="ask('هل أنت متأكدة من حذفه؟',()=>rm('jobs',${j.id}).then(render))"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><b>${esc(j.tailor)}</b>: ${esc(j.work)}<span class="big">${fmt(j.date)}</span>${esc(j.note)}<div class="note" style="border:0;padding:0">${(j.imgs||[]).map(u=>`<img src="${esc(u)}" alt="">`).join('')}</div>الأجرة ${j.cost}، دفعتِ ${j.paid}، الباقي <b>${j.cost-j.paid}</b><br><button onclick="job(${j.id})">${j.done?'استلمتها':'تعديل'}</button></div>`;
+// الحساب والرمز
+const early=d=>d<today?d:today;
+const pays=j=>j.pays?[...j.pays]:+j.paid?[{d:early(j.date),a:+j.paid}]:[];
+function months(){const m={[today.slice(0,7)]:{}},add=(d,a,o)=>{const k=d.slice(0,7),n=+d.slice(8);((m[k]||={})[n]||=[0,0])[o]+=a};
+ S.books.forEach(b=>{add(b.made||early(b.date),b.dep,0);if(b.out)add(b.outOn||early(b.date),b.total-b.dep,0)});
+ S.jobs.forEach(j=>pays(j).forEach(p=>add(p.d,p.a,1)));S.money.forEach(x=>add(x.date,x.amount,x.out?1:0));
+ return Object.keys(m).sort().map(k=>{const days=m[k],[y,mo]=k.split('-').map(Number),n=new Date(y,mo,0).getDate(),v=Object.values(days),
+  top=Math.ceil(Math.max(100,...v.flat())/100)*100,H=y=>150-Math.max(0,y)/top*140,sum=o=>v.reduce((a,d)=>a+d[o],0),ys=[0,1,2,3,4].map(i=>top*i/4);
+  let c=ys.map(t=>`<path d="M0 ${H(t)}H${n*26}" stroke="#bbb"/>`).join('');
+  for(let d=1;d<=n;d++){const x=(d-1)*26,[a,b]=days[d]||[0,0];c+=`<rect x="${x+3}" y="${H(a)}" width="10" height="${150-H(a)}" fill="#1e9e5a"><title>${a}</title></rect><rect x="${x+13}" y="${H(b)}" width="10" height="${150-H(b)}" fill="#d63a45"><title>${b}</title></rect><text x="${x+13}" y="166" text-anchor="middle" font-size="11" fill="#333">${d}</text>`}
+  return `<div class="row"><span class="big" style="text-align:center">${M[mo-1]} ${AR(y)}</span><div dir="ltr" style="display:flex;background:#d9d6f0;border-radius:10px;padding:4px"><svg width="36" height="172" style="flex:none">${ys.map(t=>`<text x="32" y="${H(t)+3}" text-anchor="end" font-size="10" fill="#333">${t}</text>`).join('')}</svg><div class="scroll" data-day="${k==today.slice(0,7)?+today.slice(8):1}" style="overflow-x:auto" ontouchend="event.stopPropagation()"><svg width="${n*26}" height="172" style="display:block">${c}</svg></div></div>
+  <p><span class="st g">مدخول ${sum(0)}</span> <span class="st r">مخارج ${sum(1)}</span> <b>الصافي ${sum(0)-sum(1)} درهم</b></p>${S.money.filter(x=>x.date.startsWith(k)).map(x=>`<div class="mut">${+x.date.slice(8)} — ${esc(x.name)}: ${x.amount} <button onclick="ask('هل أنت متأكدة من حذفه؟',()=>rm('money',${x.id}).then(render))">حذف</button></div>`).join('')}</div>`}).join('')+'<p class="mut">أجرة الخياط تُحسب وحدها من قسم الخياطين. اضغطي + لتسجيل التنظيف أو أي مصروف أو مدخول آخر.</p>'}
+function addMoney(){open(`<h3>مدخول أو مصروف</h3><form id="f"><div class="seg">${['تنظيف القفطان','شراء ثوب','بيع قطعة'].map((t,i)=>`<button type="button" onclick="this.form.elements.what.value='${t}';this.form.elements.out.checked=${i<2}">${t}</button>`).join('')}</div><label>البيان<input name="what" required></label><label>المبلغ<input name="amount" type="number" min="1" required></label><label>التاريخ</label>${dp('date',today)}<label><input type="checkbox" name="out" style="width:auto"> هذا مصروف</label><br><button class="go">حفظ</button></form>`);
+ $('#f').onsubmit=async e=>{e.preventDefault();const n=Object.fromEntries(new FormData(e.target));e.submitter.disabled=true;await put('money',{date:n.date,name:n.what,id:nid(),amount:+n.amount,out:!!n.out});$('#d').close();render()}}
+const hash=async t=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),b=>b.toString(16).padStart(2,'0')).join('');
+let acc=null,installEvt=null,step0='';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const page=h=>{$('#nav').innerHTML='';$('#add').hidden=true;$('#v').innerHTML=title('B.L.F')+h};
+function installPage(){page('<div class="row"><h3>هل تريدين إضافة التطبيق إلى الشاشة الرئيسية؟</h3><button class="go" onclick="install()">موافقة</button> <button onclick="skip()">لا</button><p id="how"></p></div>')}
+async function install(){if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null;return skip()}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);$('#how').innerHTML=(ios?'في Safari اضغطي زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».':'افتحي قائمة المتصفح ⋮ ثم «إضافة إلى الشاشة الرئيسية».')+' بعدها افتحي التطبيق من أيقونته وأنشئي حسابك هناك.'}
+function skip(){step0='done';render()}
+function loginPage(){page(`<form id="l" class="row"><h3>${acc?'تسجيل الدخول':'إنشاء حساب'}</h3><label>رقم الهاتف أو البريد الإلكتروني<input name="u" required></label><label>كلمة السر<input name="p" type="password" minlength="6" required></label><button class="go">${acc?'دخول':'إنشاء الحساب'}</button><p id="le" role="alert"></p><p class="mut">الحساب محفوظ في هذا الهاتف فقط. احفظي كلمة السر.</p></form>`);
+ $('#l').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,u=f.u.value.trim(),p=await hash(f.p.value);
+  if(acc&&(acc.u!=u||acc.p!=p))return $('#le').textContent='المعلومات غير صحيحة';acc={u,p,in:true};await kv('acc',acc);render()}}
+async function logout(){acc.in=false;await kv('acc',acc);render()}
+async function backup(){const f=new File([JSON.stringify(S)],`BLF-${today}.json`,{type:'application/json'});
+ if(navigator.canShare?.({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+async function restore(file){try{const o=JSON.parse(await file.text());if(!Array.isArray(o.items)||!Array.isArray(o.books))throw 0;ask('ستحل هذه النسخة محل المعلومات الحالية. متأكدة؟',()=>{for(const t in S)S[t]=o[t]||[];local().then(render)})}catch(e){say('هذا الملف ليس نسخة صالحة')}}
+// العرض
+function render(){const v=$('#v');
+ if(!ready)return page('<p>جاري التحميل…</p>');
+ if(!standalone&&!step0&&!acc?.in)return installPage();
+ if(!acc?.in)return loginPage();
+ $('#nav').innerHTML=['📅 اليوم','القطع','الإكسسوارات','🧵 الخياطون','المداخيل'].map((t,n)=>`<button class="${n==tab?'on':''}" onclick="tab=${n};q='';render()">${t}</button>`).join('');
+ $('#add').hidden=tab==0;let h=title(['📅 اليوم','القطع','الإكسسوارات','🧵 الخياطون','المداخيل'][tab]);
+ if(tab==0){const a=[...S.books].sort((x,y)=>x.date.localeCompare(y.date)),o=a.filter(b=>!b.back);
+  const sec=(t,l,f=bookRow)=>`<h3>${t}</h3>`+(l.map(f).join('')||'<p class="mut">لا شيء</p>');
+  h+=`<div class="seg"><button onclick="backup()">نسخة احتياطية</button><label class="row" style="flex:1;text-align:center;margin:0;padding:10px">استرجاع<input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label><button onclick="logout()">خروج</button></div>`+sec('متأخرة في الرجوع',o.filter(b=>b.out&&b.date<today))+sec('مناسبات اليوم',o.filter(b=>b.date==today))+sec('لم تُسلَّم وفات موعدها',o.filter(b=>!b.out&&b.date<today))+sec('الحجوزات القادمة',o.filter(b=>b.date>today))+sec('ضمانات لم تُرجع',a.filter(b=>b.back&&b.guar&&!b.gback))+sec('عند الخياطين',S.jobs.filter(j=>!j.done).sort((x,y)=>x.date.localeCompare(y.date)),jobCard);
+  }
+ else if(tab<3){const o=tab==1?[['qaftan','القفاطين'],['libsa','اللبسات']]:[['acc','الإكسسوارات'],['shoe','الأحذية'],['belt','المضمات']];
+  h+=`<div class="seg">${o.map(x=>`<button class="${sub[tab]==x[0]?'on':''}" onclick="sub[${tab}]='${x[0]}';q='';render()">${x[1]}</button>`).join('')}</div><label>متى المناسبة؟<input value="${esc(q)}" placeholder="اكتبي اليوم و الشهر" oninput="q=this.value;drawGrid()"></label><div id="g"></div>`}
+ else if(tab==4)h+=months();else h+=S.jobs.map(jobCard).join('')||'<p class="mut">اضغطي + لإضافة طلب</p>';
+ v.innerHTML=h;if(tab==1||tab==2)drawGrid();document.querySelectorAll('.scroll').forEach(e=>e.scrollLeft=(e.dataset.day-6)*26)}
+$('#add').onclick=()=>{if(tab==3)return job();if(tab==4)return addMoney();const cat=sub[tab];open(`<h3>قطعة جديدة</h3><form id="f"><label>الاسم<input name="nm" required></label><label>الثمن<input name="price" type="number" required></label><label>صورة<input name="pic" type="file" accept="image/*"></label><button class="go">إضافة</button></form>`);
+ $('#f').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;e.submitter.disabled=true;await put('items',{id:nid(),cat,name:f.nm.value,price:+f.price.value,img:await up(f.pic.files[0])});$('#d').close();render()}};
+let x,y;$('#v').ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY};
+$('#v').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(ready&&acc?.in&&Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){tab=Math.max(0,Math.min(4,tab+(dx>0?1:-1)));q='';render()}};
+async function start(){render();try{const o=await kv('data');if(o)for(const t in S)S[t]=o[t]||[];acc=await kv('acc')||null}catch(e){return page('<p>تعذر فتح ذاكرة الهاتف. لا تستعملي التصفح الخاص.</p>')}
+ ready=true;navigator.storage?.persist?.();render()}
+start();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>

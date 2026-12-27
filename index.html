@@ -1,12 +1,12 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>B.L.F</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="k-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="⠀"><meta name="theme-color" content="#e6e4f4">
+<title>B.L.F</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="k-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="⠀"><meta name="theme-color" content="#1e1a38">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#e6e4f4;--card:#f6f5fc;--ink:#2e2852;--mut:#635d85;--main:#6a60a6;--on:#fff;--gold:#855d18;--line:#b9b3da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);color-scheme:light}
+:root{--bg:#1e1a38;--card:#2a2550;--ink:#f1eefc;--mut:#b4aed6;--main:#575391;--on:#fff;--gold:#e5b567;--line:#8a84c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);color-scheme:dark}
 *{box-sizing:border-box;font-family:Tajawal,sans-serif}body{margin:0;background:var(--bg);color:var(--ink)}
 main{max-width:560px;margin:auto;padding:0 14px 130px;min-height:100vh}
-h1,h3,.big{font-family:Amiri,serif}h1{position:relative;margin:14px 0 16px;font-size:28px;color:var(--gold);background:var(--card);border-radius:8px}h1 img{display:block;width:100%;visibility:hidden}h1::before{content:"";position:absolute;inset:0;background:#b08536;-webkit-mask:url(frame.png) center/100% 100% no-repeat;mask:url(frame.png) center/100% 100% no-repeat}h1 span{position:absolute;inset:0;display:grid;place-items:center}
+h1,h3,.big{font-family:Amiri,serif}h1{position:relative;margin:14px 0 16px;font-size:28px;color:#fff;background:#6866a8;border-radius:8px}h1 img{display:block;width:100%}h1 span{position:absolute;inset:0;display:grid;place-items:center}
 label.field{display:block}
 .bar{height:14px;border-radius:8px;margin:2px 0 8px;min-width:2px}
 button,input,select,textarea{font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
@@ -17,12 +17,12 @@ input{width:100%;margin:4px 0 10px}button.go,.on{background:var(--main);color:va
 .st{display:inline-block;border-radius:20px;padding:2px 12px;color:#fff;font-size:13px}.g{background:#1f7a4d}.o{background:#b96a0c}.r{background:#a62632}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0))}nav button{flex:1;border:0;font-size:12px;padding:8px 1px}
 #add{position:fixed;left:16px;bottom:calc(80px + env(safe-area-inset-bottom,0));width:56px;height:56px;border-radius:50%;font-size:28px}
-dialog{width:min(94vw,520px);max-height:90vh;border:1px solid var(--gold);border-radius:18px;background:var(--bg);color:var(--ink);padding:0}dialog>div{padding:16px}dialog::backdrop{background:#2e285266}
+dialog{width:min(94vw,520px);max-height:90vh;border:1px solid var(--gold);border-radius:18px;background:var(--bg);color:var(--ink);padding:0}dialog>div{padding:16px}dialog::backdrop{background:#050a18b0}
 .strip{display:flex;gap:8px;overflow-x:auto}.strip>*{flex:0 0 90px;padding:4px;font-size:12px}.sel{outline:3px solid var(--gold)}
 .note{border:1px solid var(--gold);border-radius:14px;background:var(--card);padding:8px;margin-bottom:10px}.note textarea{width:100%;min-height:110px;border:0}.note img{width:80px;height:80px;object-fit:contain}
 .plus{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--gold);border-radius:50%;font-size:24px}
 .trash{position:absolute;top:8px;right:8px;padding:6px;line-height:0}
-#c{background:var(--card);color:var(--ink)}#c button{background:none;border:0;color:var(--ink);padding:12px 0}.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal small{color:var(--mut);font-size:11px}#c .cal .su{color:#b4232c}#c .cal .sel{border:1px solid #888;outline:0}
+#c{background:#000;color:#fff}#c button{background:none;border:0;color:#fff;padding:12px 0}.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal small{color:#aaa;font-size:11px}#c .cal .su{color:#f07067}#c .cal .sel{border:1px solid #888;outline:0}
 </style></head><body>
 <main id="v"></main><button id="add" class="go" aria-label="إضافة" hidden>+</button><nav id="nav"></nav>
 <dialog id="d"></dialog><dialog id="c"></dialog>
